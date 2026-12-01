@@ -63,6 +63,13 @@ export async function registreer(
   aard: Aard = "zakelijk",
   type?: Objecttype,
 ): Promise<Stand> {
+  // Een map (verkenner): een aggregatie zonder inhoud; de afdruk komt in de map.
+  if (adapter.isMap?.()) {
+    const object = await verbinding.maakObject(objecttype, opgeschoond(metadata, type));
+    const afdruk = afdrukVan(object, type);
+    if (adapter.schrijfAfdruk) await adapter.schrijfAfdruk(afdruk);
+    return { object, afdruk };
+  }
   const { inhoud, weergave } = await teBewaren(adapter);
   // Een persoonlijk stuk heeft geen metadata (het platform weigert die).
   const object = await verbinding.maakObject(objecttype, aard === "persoonlijk" ? {} : opgeschoond(metadata, type), inhoud, weergave, aard);

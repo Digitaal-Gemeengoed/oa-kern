@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.16.3 — 2026-12-01
+
+- Verbinding: `onderdelen(id)`, `zetOnderdeelVan(id, aggregatie)`, `volgClassificatie(id)`; classificeren met `afwijkingReden`. `registreer` legt bij een map een aggregatie vast zonder inhoud.
+- oa-contract 0.16.2.
+
 ## 0.16.2 — 2026-12-01
 
 - Verbinding: `vernietig(id)`, `vernietigVersie(id, nummer)` en `zetLegalHold(id, aan, reden)`.

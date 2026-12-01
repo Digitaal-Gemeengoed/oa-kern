@@ -1,4 +1,5 @@
 import {
+  type AggregatieOnderdeel,
   type Aard,
   type AnonimiseerAntwoord,
   type AnonimiseringsMeting,
@@ -199,6 +200,18 @@ export class Verbinding {
   }
 
   /** Legal hold zetten of opheffen (rol beheerder), met een reden. */
+  /** De objecten die direct in een map, dossier of zaak zitten. */
+  onderdelen(id: string) {
+    return this.vraag<AggregatieOnderdeel[]>(LEES.onderdelen(id));
+  }
+  /** Een object in een map, dossier of zaak zetten, of eruit halen (null). */
+  zetOnderdeelVan(id: string, aggregatie: string | null, verwachteVolgnummer?: number) {
+    return this.vraag<ObjectMetStaat>(VASTLEG.onderdeelVan(id), { method: "POST", body: JSON.stringify({ aggregatie, verwachteVolgnummer }) });
+  }
+  /** Weer de classificatie van de map, het dossier of de zaak volgen. */
+  volgClassificatie(id: string) {
+    return this.vraag<ObjectMetStaat>(VASTLEG.classificatieVolgen(id), { method: "POST", body: "{}" });
+  }
   zetLegalHold(id: string, aan: boolean, reden: string): Promise<ObjectMetStaat> {
     return this.vraag<ObjectMetStaat>(VASTLEG.legalHold(id), { method: "POST", body: JSON.stringify({ aan, reden }) });
   }
@@ -224,7 +237,7 @@ export class Verbinding {
   classificatieVersie(versie: number) {
     return this.vraag<ClassificatieAntwoord>(`${LEES.classificatie}?versie=${encodeURIComponent(String(versie))}`);
   }
-  legClassificatieVast(id: string, keuze: { resultaat: string; attributen?: Record<string, string | boolean>; einddatumProcesobject?: string; toetsvragenBevestigd?: boolean }, verwachteVolgnummer?: number) {
+  legClassificatieVast(id: string, keuze: { resultaat: string; attributen?: Record<string, string | boolean>; einddatumProcesobject?: string; toetsvragenBevestigd?: boolean; afwijkingReden?: string }, verwachteVolgnummer?: number) {
     return this.vraag<ObjectMetStaat>(VASTLEG.classificatie(id), { method: "PUT", body: JSON.stringify({ ...keuze, verwachteVolgnummer }) });
   }
   /** Bij een vergrendeld stuk: de wijziging als voorstel, naast het stuk. */
