@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.16.2 — 2026-12-01
+
+- Verbinding: `vernietig(id)`, `vernietigVersie(id, nummer)` en `zetLegalHold(id, aan, reden)`.
+- oa-contract 0.16.1.
+
 ## 0.16.1 — 2026-11-26
 
 - `anonimiseren.beperkTotNiveau()`: na bevestigen gaan de herkende waarden boven het niveau van de gebruiker uit de sessie, ook voor wie het stuk zelf anonimiseerde.

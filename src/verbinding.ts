@@ -187,6 +187,21 @@ export class Verbinding {
   maakOnleesbaar(id: string, reden: string) {
     return this.vraag<ObjectMetStaat>(VASTLEG.onleesbaar(id), { method: "POST", body: JSON.stringify({ reden }) });
   }
+
+  /** Een persoonlijk stuk vernietigen (de maker): alle versies, metadata en de details in het logboek. Onherroepelijk. */
+  vernietig(id: string): Promise<ObjectMetStaat> {
+    return this.vraag<ObjectMetStaat>(VASTLEG.vernietigen(id), { method: "POST", body: "{}" });
+  }
+
+  /** Eén versie van een persoonlijk stuk vernietigen (de maker). Onherroepelijk. */
+  vernietigVersie(id: string, nummer: number): Promise<ObjectMetStaat> {
+    return this.vraag<ObjectMetStaat>(VASTLEG.versieVernietigen(id, nummer), { method: "POST", body: "{}" });
+  }
+
+  /** Legal hold zetten of opheffen (rol beheerder), met een reden. */
+  zetLegalHold(id: string, aan: boolean, reden: string): Promise<ObjectMetStaat> {
+    return this.vraag<ObjectMetStaat>(VASTLEG.legalHold(id), { method: "POST", body: JSON.stringify({ aan, reden }) });
+  }
   maakObject(objecttype: string, metadata: Record<string, unknown>, inhoud?: Inhoud, weergave?: Inhoud, aard?: Aard) {
     return this.vraag<ObjectMetStaat>(VASTLEG.objecten, { method: "POST", body: JSON.stringify({ objecttype, aard, metadata, inhoud, weergave, ...(inhoud ? this.metOmgeving() : {}) }) });
   }
