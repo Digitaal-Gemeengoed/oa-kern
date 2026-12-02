@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.19.0 — 2026-12-02
+
+- Verbinding: `wooDossier`, `voegWooToe`, `trekWooIn`, `neemWooOp`, `zoekslagen`, `legZoekslagVast` en `zoekenCentraal`.
+
 ## 0.18.0 — 2026-12-02
 
 - `woo`: `maakConcept` (een stuk lakken met per passage de plaatshouder en de grond, met de keuzes en toevoegingen van de behandelaar), `legConceptVast` (de gelakte weergave en de beoordeling) en `lakAlles` (de batch).

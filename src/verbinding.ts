@@ -11,6 +11,10 @@ import {
   type WooDossierStuk,
   type WooStuk,
   type WooStukInvoer,
+  type WooVerwijzing,
+  type Zoekslag,
+  type ZoekslagInvoer,
+  type CentraalAntwoord,
   type Aard,
   type AnonimiseerAntwoord,
   type AnonimiseringsMeting,
@@ -259,6 +263,31 @@ export class Verbinding {
   bevestigWooStuk(procedure: string, object: string) {
     return this.vraag<WooStuk>(VASTLEG.wooStukBevestigen(procedure, object), { method: "POST", body: "{}" });
   }
+  /** Fase 3: de stukken met ook de verwijzingen (opgenomen, wachtend, bezwaar). */
+  wooDossier(procedure: string) {
+    return this.vraag<{ stukken: WooDossierStuk[]; verwijzingen: WooVerwijzing[] }>(LEES.wooStukken(procedure));
+  }
+  /** Een stuk van elders opnemen: een verwijzing naar een vaste versie (de laatste, of de gegeven). */
+  voegWooToe(procedure: string, object: string, versie?: number) {
+    return this.vraag<WooVerwijzing>(VASTLEG.wooVerwijzingen(procedure), { method: "POST", body: JSON.stringify({ object, ...(versie ? { versie } : {}) }) });
+  }
+  trekWooIn(procedure: string, object: string) {
+    return this.vraag<object>(VASTLEG.wooVerwijzing(procedure, object, "intrekken"), { method: "POST", body: "{}" });
+  }
+  neemWooOp(procedure: string, object: string, reden: string) {
+    return this.vraag<WooVerwijzing>(VASTLEG.wooVerwijzing(procedure, object, "opnemen"), { method: "POST", body: JSON.stringify({ reden }) });
+  }
+  zoekslagen(procedure: string) {
+    return this.vraag<{ zoekslagen: Zoekslag[] }>(LEES.wooZoekslagen(procedure)).then((r) => r.zoekslagen);
+  }
+  legZoekslagVast(procedure: string, z: ZoekslagInvoer) {
+    return this.vraag<Zoekslag>(VASTLEG.wooZoekslag(procedure), { method: "POST", body: JSON.stringify(z) });
+  }
+  /** De centrale zoekindex van de gemeente (als die is ingericht). */
+  zoekenCentraal(tekst: string, aantal = 20) {
+    return this.vraag<CentraalAntwoord>(LEES.zoekenCentraal(tekst, aantal));
+  }
+
   /** De inventarislijst als tekst (csv of html). */
   async wooInventaris(procedure: string, formaat: "csv" | "html"): Promise<string> {
     let r: Response;
