@@ -1,5 +1,13 @@
 import {
   type AggregatieOnderdeel,
+  type Persoonsverwijzing,
+  type Procedure,
+  type ProcedureDetail,
+  type Proceduresoort,
+  type Taak,
+  type Taaksoort,
+  type Taakstatus,
+  type Werkgroep,
   type Aard,
   type AnonimiseerAntwoord,
   type AnonimiseringsMeting,
@@ -208,6 +216,41 @@ export class Verbinding {
   zetOnderdeelVan(id: string, aggregatie: string | null, verwachteVolgnummer?: number) {
     return this.vraag<ObjectMetStaat>(VASTLEG.onderdeelVan(id), { method: "POST", body: JSON.stringify({ aggregatie, verwachteVolgnummer }) });
   }
+  // --- Procedures (Woo-verzoek), taken en werkgroepen ---------------------------
+
+  procedures(status?: "open" | "alle") {
+    return this.vraag<{ procedures: Procedure[] }>(LEES.procedures(status)).then((r) => r.procedures);
+  }
+  procedure(id: string) {
+    return this.vraag<ProcedureDetail>(LEES.procedure(id));
+  }
+  /** De procedure van een dossier, of van het dossier waar het stuk in zit; null als er geen is. */
+  procedureVan(object: string) {
+    return this.vraag<{ procedure: ProcedureDetail | null }>(LEES.procedureVan(object)).then((r) => r.procedure);
+  }
+  startProcedure(p: { dossier: string; ontvangen: string; kenmerk?: string; onderwerp?: string; soort?: Proceduresoort; behandelaar?: Persoonsverwijzing | null }) {
+    return this.vraag<ProcedureDetail>(VASTLEG.procedures, { method: "POST", body: JSON.stringify(p) });
+  }
+  procedureActie(id: string, actie: Parameters<typeof VASTLEG.procedureActie>[1], gegevens: Record<string, unknown> = {}) {
+    return this.vraag<ProcedureDetail>(VASTLEG.procedureActie(id, actie), { method: "POST", body: JSON.stringify(gegevens) });
+  }
+  /** Taken voor mij (ook via een werkgroep), of van één object. */
+  taken(object?: string) {
+    return this.vraag<{ taken: Taak[] }>(LEES.taken(object)).then((r) => r.taken);
+  }
+  geefTaak(t: { procedure?: string | null; object?: string | null; soort: Taaksoort; titel?: string; toelichting?: string; aan: Taak["aan"]; deadline?: string | null }) {
+    return this.vraag<Taak>(VASTLEG.taken, { method: "POST", body: JSON.stringify(t) });
+  }
+  handelTaakAf(id: string, status: Taakstatus, uitkomst?: string) {
+    return this.vraag<Taak>(VASTLEG.taak(id), { method: "POST", body: JSON.stringify({ status, ...(uitkomst ? { uitkomst } : {}) }) });
+  }
+  werkgroepen() {
+    return this.vraag<{ werkgroepen: Werkgroep[] }>(LEES.werkgroepen).then((r) => r.werkgroepen);
+  }
+  medewerkers() {
+    return this.vraag<{ medewerkers: Persoonsverwijzing[] }>(LEES.medewerkers).then((r) => r.medewerkers);
+  }
+
   /** Weer de classificatie van de map, het dossier of de zaak volgen. */
   volgClassificatie(id: string) {
     return this.vraag<ObjectMetStaat>(VASTLEG.classificatieVolgen(id), { method: "POST", body: "{}" });

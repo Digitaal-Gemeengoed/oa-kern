@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.17.0 — 2026-12-02
+
+- Verbinding: procedures, procedure, procedureVan, startProcedure, procedureActie, taken, geefTaak, handelTaakAf, werkgroepen, medewerkers (oa-contract 0.17.0).
+
 ## 0.16.3 — 2026-12-01
 
 - Verbinding: `onderdelen(id)`, `zetOnderdeelVan(id, aggregatie)`, `volgClassificatie(id)`; classificeren met `afwijkingReden`. `registreer` legt bij een map een aggregatie vast zonder inhoud.
