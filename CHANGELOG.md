@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 0.18.0 — 2026-12-02
+
+- `woo`: `maakConcept` (een stuk lakken met per passage de plaatshouder en de grond, met de keuzes en toevoegingen van de behandelaar), `legConceptVast` (de gelakte weergave en de beoordeling) en `lakAlles` (de batch).
+- Verbinding: `wooStukken`, `bewaarWooStuk`, `bevestigWooStuk`, `wooInventaris`, `geanonimiseerdeHtml`.
+
 ## 0.17.0 — 2026-12-02
 
 - Verbinding: procedures, procedure, procedureVan, startProcedure, procedureActie, taken, geefTaak, handelTaakAf, werkgroepen, medewerkers (oa-contract 0.17.0).

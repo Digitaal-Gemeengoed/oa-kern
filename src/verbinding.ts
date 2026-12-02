@@ -8,6 +8,9 @@ import {
   type Taaksoort,
   type Taakstatus,
   type Werkgroep,
+  type WooDossierStuk,
+  type WooStuk,
+  type WooStukInvoer,
   type Aard,
   type AnonimiseerAntwoord,
   type AnonimiseringsMeting,
@@ -244,6 +247,47 @@ export class Verbinding {
   handelTaakAf(id: string, status: Taakstatus, uitkomst?: string) {
     return this.vraag<Taak>(VASTLEG.taak(id), { method: "POST", body: JSON.stringify({ status, ...(uitkomst ? { uitkomst } : {}) }) });
   }
+  // --- Woo, fase 2: beoordeling per stuk en de inventarislijst ------------------
+
+  /** De stukken van het dossier van een behandeling, met hun beoordeling. */
+  wooStukken(procedure: string) {
+    return this.vraag<{ stukken: WooDossierStuk[] }>(LEES.wooStukken(procedure)).then((r) => r.stukken);
+  }
+  bewaarWooStuk(procedure: string, object: string, invoer: WooStukInvoer) {
+    return this.vraag<WooStuk>(VASTLEG.wooStuk(procedure, object), { method: "PUT", body: JSON.stringify(invoer) });
+  }
+  bevestigWooStuk(procedure: string, object: string) {
+    return this.vraag<WooStuk>(VASTLEG.wooStukBevestigen(procedure, object), { method: "POST", body: "{}" });
+  }
+  /** De inventarislijst als tekst (csv of html). */
+  async wooInventaris(procedure: string, formaat: "csv" | "html"): Promise<string> {
+    let r: Response;
+    try {
+      r = await this.doeFetch(`${this.basis}${LEES.wooInventaris(procedure, formaat)}`, { credentials: "same-origin", headers: { "x-oa-verzoek": "1" } });
+    } catch {
+      throw new VerbindingsFout(0, "niet-bereikbaar", "De assistent kan de server nu niet bereiken.");
+    }
+    if (!r.ok) {
+      const f = (await r.json().catch(() => ({}))) as Partial<Fout>;
+      throw new VerbindingsFout(r.status, f.fout ?? "fout", f.melding ?? `Fout ${r.status}`);
+    }
+    return r.text();
+  }
+  /** De gelakte (geanonimiseerde) weergave van een versie, als html. */
+  async geanonimiseerdeHtml(id: string, nummer: number): Promise<string> {
+    let r: Response;
+    try {
+      r = await this.doeFetch(`${this.basis}${LEES.weergave(id, nummer, "html")}?soort=geanonimiseerd`, { credentials: "same-origin", headers: { "x-oa-verzoek": "1" } });
+    } catch {
+      throw new VerbindingsFout(0, "niet-bereikbaar", "De assistent kan de server nu niet bereiken.");
+    }
+    if (!r.ok) {
+      const f = (await r.json().catch(() => ({}))) as Partial<Fout>;
+      throw new VerbindingsFout(r.status, f.fout ?? "fout", f.melding ?? `Fout ${r.status}`);
+    }
+    return r.text();
+  }
+
   werkgroepen() {
     return this.vraag<{ werkgroepen: Werkgroep[] }>(LEES.werkgroepen).then((r) => r.werkgroepen);
   }
