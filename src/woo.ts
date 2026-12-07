@@ -1,3 +1,4 @@
+import { groepeerPii } from "./piigroepen.js";
 import {
   PII_SOORT,
   WOO_GROND_VOOR_SOORT,
@@ -74,12 +75,15 @@ export async function maakConcept(verbinding: Verbinding, stuk: Pick<WooDossierS
   for (const t of ruw) if (!treffers.length || t.begin >= treffers[treffers.length - 1]!.eind) treffers.push(t);
 
   // Een plaatshouder per soort en waarde, genummerd op volgorde in het stuk.
+  // Dezelfde persoon of hetzelfde gegeven in een andere schrijfwijze ("De Vries"
+  // na "Thomas de Vries", "06 1234 5678" na "06-12345678") krijgt hetzelfde nummer.
+  const representant = groepeerPii(treffers.map((t) => ({ soort: t.soort, tekst: t.tekst })));
   const nummers = new Map<string, string>();
   const teller = new Map<PiiSoort, number>();
   const kandidaten = new Map<string, WooKandidaat>();
   const metLabel: { begin: number; eind: number; soort: PiiSoort; label: string; plaatshouder: string }[] = [];
-  for (const t of treffers) {
-    const sleutel = `${t.soort}\0${normaal(t.tekst)}`;
+  for (const [i, t] of treffers.entries()) {
+    const sleutel = `${t.soort}\0${normaal(t.extra ? t.tekst : representant[i]!)}`;
     let ph = nummers.get(sleutel);
     if (!ph) {
       const n = (teller.get(t.soort) ?? 0) + 1;
@@ -89,7 +93,7 @@ export async function maakConcept(verbinding: Verbinding, stuk: Pick<WooDossierS
     }
     const voorstel = t.extra ? t.extra.grond : WOO_GROND_VOOR_SOORT[t.soort];
     const grond = ph in keuzes ? keuzes[ph]! : voorstel;
-    const k = kandidaten.get(ph) ?? { plaatshouder: ph, soort: t.soort, tekst: t.tekst, aantal: 0, voorstel, grond, ...(t.extra ? { extra: true } : {}) };
+    const k = kandidaten.get(ph) ?? { plaatshouder: ph, soort: t.soort, tekst: t.extra ? t.tekst : representant[i]!, aantal: 0, voorstel, grond, ...(t.extra ? { extra: true } : {}) };
     k.aantal++;
     kandidaten.set(ph, k);
     if (grond) metLabel.push({ begin: t.begin, eind: t.eind, soort: t.soort, label: wooLabel(ph, grond), plaatshouder: ph });

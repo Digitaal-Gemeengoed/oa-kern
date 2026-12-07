@@ -1,3 +1,4 @@
+import { groepeerPii } from "./piigroepen.js";
 import { anonimiseer as anonimiseerEigenschappen } from "./eigenschappen.js";
 import {
   afgerond,
@@ -160,6 +161,12 @@ export interface PiiKaart {
   waarde?: string;
   /** De plekken in het document. */
   plekken: string[];
+  /**
+   * Andere schrijfwijzen van hetzelfde gegeven ("De Vries" bij "Thomas de
+   * Vries"), met hun plekken: zo komt bij laat staan op elke plek de eigen
+   * schrijfwijze terug. Alleen in het geheugen van het paneel.
+   */
+  varianten?: { waarde: string; plekken: string[] }[];
   /** Voor de meting: de medewerker liet het voorstel staan, met reden. */
   gelaten?: { reden?: LaatStaanReden };
   /** Voor de meting: hoeveel plekken de medewerker liet staan ("alleen hier"). */
@@ -250,21 +257,43 @@ export async function vindEnMarkeer(adapter: Adapter, verbinding: Verbinding, st
   const id = b.stand.object!.identificatie;
   const kaarten: PiiKaart[] = [];
   if (aan.length) {
-    const { plaatshouders } = await verbinding.registreerPii(
-      id,
-      aan.map((t) => ({ soort: t.soort, waarde: normaal(t.tekst), bron: t.bron })),
-      true,
-    );
+    // Dezelfde persoon of hetzelfde gegeven in een andere schrijfwijze krijgt dezelfde plaatshouder.
+    const rep = groepeerPii(aan.map((t) => ({ soort: t.soort, tekst: normaal(t.tekst) })));
+    const regVan = new Map<string, number>();
+    const reg: { soort: PiiSoort; waarde: string; bron: Treffer["bron"] }[] = [];
+    aan.forEach((t, i) => {
+      const k = sleutelVan(t.soort, rep[i]!);
+      if (regVan.has(k)) return;
+      regVan.set(k, reg.length);
+      reg.push({ soort: t.soort, waarde: normaal(rep[i]!), bron: t.bron });
+    });
+    const { plaatshouders } = await verbinding.registreerPii(id, reg, true);
+    const phVan = (i: number) => plaatshouders[regVan.get(sleutelVan(aan[i]!.soort, rep[i]!))!]!;
     // Wat al als plaatshouder in het document staat, niet opnieuw: de medewerker kan er een plek van hebben laten staan.
     const alAanwezig = new Set((await adapter.leesPiiPlekken!()).map((p) => p.plaatshouder));
     const markeringen = aan
-      .map((t, i) => ({ van: normaal(t.tekst), plaatshouder: plaatshouders[i]!.plaatshouder, ppl: PII_CATEGORIE[plaatshouders[i]!.categorie].ppl, voorvertoning: true }))
+      .map((t, i) => ({ van: normaal(t.tekst), plaatshouder: phVan(i).plaatshouder, ppl: PII_CATEGORIE[phVan(i).categorie].ppl, voorvertoning: true }))
       .filter((m) => !alAanwezig.has(m.plaatshouder));
-    if (markeringen.length) await adapter.markeerPii!(markeringen);
+    const schrijfwijzen = new Map<string, number>();
+    for (const m of markeringen) schrijfwijzen.set(m.plaatshouder, (schrijfwijzen.get(m.plaatshouder) ?? 0) + 1);
+    const varianten = new Map<string, { waarde: string; plekken: string[] }[]>();
+    if ([...schrijfwijzen.values()].some((n) => n > 1)) {
+      // Per schrijfwijze apart markeren (de langste eerst), om te weten welke plek welke schrijfwijze had.
+      for (const m of [...markeringen].sort((a, b) => b.van.length - a.van.length)) {
+        const nieuw = await adapter.markeerPii!([m]);
+        if (schrijfwijzen.get(m.plaatshouder)! > 1) varianten.set(m.plaatshouder, [...(varianten.get(m.plaatshouder) ?? []), { waarde: m.van, plekken: nieuw.map((p) => p.plek) }]);
+      }
+    } else if (markeringen.length) await adapter.markeerPii!(markeringen);
     aan.forEach((t, i) => {
-      const r = plaatshouders[i]!;
+      const r = phVan(i);
       if (!kaarten.some((k) => k.plaatshouder === r.plaatshouder))
-        kaarten.push(kaartUit(r, "voorvertoning", t.bron, { score: t.bron === "medewerker" ? undefined : t.score, waarde: normaal(t.tekst) }));
+        kaarten.push(
+          kaartUit(r, "voorvertoning", t.bron, {
+            score: t.bron === "medewerker" ? undefined : t.score,
+            waarde: normaal(rep[i]!),
+            ...(varianten.has(r.plaatshouder) ? { varianten: varianten.get(r.plaatshouder) } : {}),
+          }),
+        );
     });
   }
   // Plaatshouders die al in het document staan (deze sessie, of eerder bevestigd) horen er ook bij.
@@ -434,7 +463,9 @@ export async function laatStaan(
   }
   if (waarde === undefined) throw new Error("De oorspronkelijke waarde is niet te achterhalen.");
   const weg = plek ? [plek] : kaart.plekken;
-  await adapter.herstelPii!(weg.map((p) => ({ plek: p, waarde: waarde! })));
+  // Op elke plek de schrijfwijze die er stond ("De Vries", niet "Thomas de Vries"), als die bekend is.
+  const eigen = (p: string) => kaart.varianten?.find((v) => v.plekken.includes(p))?.waarde ?? waarde!;
+  await adapter.herstelPii!(weg.map((p) => ({ plek: p, waarde: eigen(p) })));
   // Wat er echt nog staat (niet elke werkomgeving kan één plek terugzetten).
   const nu = await adapter.leesPiiPlekken!();
   const rest = nu.filter((p) => p.plaatshouder === kaart.plaatshouder).map((p) => p.plek);

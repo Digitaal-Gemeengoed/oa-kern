@@ -1,5 +1,14 @@
 # Wijzigingen
 
+## 0.19.1 — 2026-12-07
+
+- Anonimiseren: dezelfde persoon of hetzelfde gegeven in een andere schrijfwijze krijgt in een stuk dezelfde plaatshouder, bij anonimiseren in het document en bij de Woo-lakking.
+  - Namen: aanhef (de heer, mevrouw, mr. …), initialen en alleen de achternaam horen bij de volledige naam: "Thomas de Vries", "de heer De Vries" en "T. de Vries" worden alle drie [PERSOON 1]. Passen er twee personen (twee keer Van der Meulen, of A. bij Anna en Arend Smit), dan blijft de korte vorm een eigen plaatshouder.
+  - Telefoon (+31, spaties, streepjes), IBAN, BSN, kenteken, KvK, e-mail (hoofdletters), datums (12 maart 1958 = 12-03-1958), plaatsen en adressen ("Zeeweg 7 a" = "Zeeweg 7a"; "Kerkstraat 14" hoort bij "Kerkstraat 14, 2011 AB Duinwijk" als er maar één zo'n langer adres is).
+  - In het document zet *laat staan* op elke plek de schrijfwijze terug die er stond. In het register staat de vollediste vorm; bij later inzien of terugzetten na heropenen komt die vorm terug.
+  - Nieuw: `groepeerPii`, `piiSleutel` en `ontleedNaam`.
+- Let op bij Woo-stukken die al beoordeeld zijn: de keuzes staan per plaatshouder. Waar varianten nu samengaan, kunnen de nummers verschuiven. Open zo'n stuk opnieuw in *Beoordelen* voordat je het opnieuw lakt.
+
 ## 0.19.0 — 2026-12-02
 
 - Verbinding: `wooDossier`, `voegWooToe`, `trekWooIn`, `neemWooOp`, `zoekslagen`, `legZoekslagVast` en `zoekenCentraal`.
