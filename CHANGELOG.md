@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 0.19.2 — 2026-12-15
+
+- Metadateren: voorstellen voor alle velden uit de eigen documenteigenschappen van het bestand (op label of naam, ongeacht hoofdletters en wat tussen haakjes staat), en de informatiecategorie en status uit *Categorie* en *Status*. Keuzevelden alleen met een waarde uit de lijst, datums alleen als datum. De eigenschappen van de assistent zelf (Identificatie, Organisatie, Versie, Metadatamodel, oa-afdruk) tellen niet mee.
+
 ## 0.19.1 — 2026-12-07
 
 - Anonimiseren: dezelfde persoon of hetzelfde gegeven in een andere schrijfwijze krijgt in een stuk dezelfde plaatshouder, bij anonimiseren in het document en bij de Woo-lakking.

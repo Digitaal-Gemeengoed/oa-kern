@@ -607,3 +607,26 @@ test("openbaarheid (Archiefregeling 2026): grond, duur en einddatum volgen uit e
   assert.ok(!ontbreekt({ openbaarheid: "openbaar" }).includes("md-beperkingsgrond"));
   assert.ok(ontbreekt({ openbaarheid: "beperkt openbaar" }).includes("md-beperkingsgrond"));
 });
+
+test("voorstellen uit eigen documenteigenschappen: naam of label, keuzelijst, datum, categorie", async () => {
+  const { schemaUitConfig, standaardConfig } = await import("@digitaalgemeengoed/oa-contract");
+  const c = standaardConfig("mdto");
+  const type = { naam: "document", versie: 1, titel: "Document", status: "actief", vervaldatum: null, schema: schemaUitConfig(c) };
+  const v = metadateren.velden(type);
+  const cat = v.find((x) => x.rol === "informatiecategorie");
+  const vt = v.find((x) => x.rol === "vertrouwelijkheid");
+  const zaak = v.find((x) => /zaak/i.test(x.label));
+  const eig = {
+    standaard: { titel: "Besluit", categorie: "Adviezen" },
+    eigen: { [vt.label]: vt.opties[0].toUpperCase(), ...(zaak ? { [zaak.label.toLowerCase()]: "Z-2026-1" } : {}), Identificatie: "abc", Versie: "3", "Onzin": "x" },
+  };
+  const s = metadateren.suggesties({ formaat: "html", data: "" }, {}, type, { eigenschappen: eig });
+  assert.equal(s[cat.naam], cat.opties.find((o) => o.toLowerCase() === "adviezen"), "categorie uit de standaardeigenschap, als waarde uit de lijst");
+  assert.equal(s[vt.naam], vt.opties[0], "keuze ongeacht hoofdletters");
+  if (zaak) assert.equal(s[zaak.naam], "Z-2026-1");
+  assert.ok(!Object.values(s).includes("abc") && !Object.values(s).includes("x"));
+  // Een waarde buiten de lijst: geen voorstel. Wat al is ingevuld: niet overschrijven.
+  const t = metadateren.suggesties({ formaat: "html", data: "" }, { [cat.naam]: "beschikkingen" }, type, { eigenschappen: { standaard: {}, eigen: { [vt.label]: "geheim" } } });
+  assert.equal(t[vt.naam], undefined);
+  assert.equal(t[cat.naam], undefined);
+});

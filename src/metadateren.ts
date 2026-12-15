@@ -116,7 +116,44 @@ export function suggesties(
     if (uitBestand) s[taal] = uitBestand;
     else s[taal] = v?.standaard ?? (v?.opties?.includes("nl") || !v?.opties ? "nl" : v.opties[0]!);
   }
+  if (type && extra.eigenschappen) Object.assign(s, uitEigenEigenschappen(type, huidig, s, extra.eigenschappen));
   return s;
+}
+
+/** "Informatiecategorie (Woo)", "informatiecategorie" en "Informatie-categorie" zijn dezelfde naam. */
+const naamSleutel = (t: string) => t.toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+
+/** Wat het bestand zelf over het platform zegt: geen voorstel voor een veld. */
+const TECHNISCH = new Set(["identificatie", "organisatie", "versie", "metadatamodel", "oaafdruk"]);
+
+/**
+ * De overige velden uit de documenteigenschappen van het bestand: een eigen
+ * eigenschap met de naam of het label van het veld (zoals de assistent ze
+ * schrijft, of zoals een ander systeem ze meegaf), en categorie en status
+ * uit de standaardeigenschappen. Bij een keuzeveld alleen een waarde die in
+ * de lijst staat; bij een datum alleen een datum.
+ */
+function uitEigenEigenschappen(type: Objecttype, huidig: Record<string, unknown>, al: Record<string, string>, e: Documenteigenschappen): Record<string, string> {
+  const eigen = new Map<string, string>();
+  for (const [k, w] of Object.entries(e.eigen ?? {})) if (!TECHNISCH.has(naamSleutel(k)) && w?.trim()) eigen.set(naamSleutel(k), w.trim());
+  const uit: Record<string, string> = {};
+  for (const v of velden(type)) {
+    if (huidig[v.naam] || al[v.naam]) continue;
+    let w = eigen.get(naamSleutel(v.label)) ?? eigen.get(naamSleutel(v.naam));
+    if (!w && v.rol === "informatiecategorie") w = e.standaard.categorie?.trim();
+    if (!w && v.rol === "status") w = e.standaard.status?.trim();
+    if (!w) continue;
+    if (v.opties) {
+      const o = v.opties.find((x) => x.toLowerCase() === w!.toLowerCase());
+      if (o) uit[v.naam] = o;
+    } else if (v.soort === "datum") {
+      const d = /^(\d{4}-\d{2}-\d{2})/.exec(w)?.[1];
+      if (d) uit[v.naam] = d;
+    } else if (v.soort === "getal") {
+      if (/^-?\d+([.,]\d+)?$/.test(w)) uit[v.naam] = w.replace(",", ".");
+    } else uit[v.naam] = v.maxLengte ? w.slice(0, v.maxLengte) : w;
+  }
+  return uit;
 }
 
 /** Wordt dit veld getoond bij deze metadata? */
